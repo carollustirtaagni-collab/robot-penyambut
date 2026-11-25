@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Robot Penyambut
+Exec=/home/r2c/proyek/penyambut/run.sh
+X-GNOME-Autostart-enabled=true
