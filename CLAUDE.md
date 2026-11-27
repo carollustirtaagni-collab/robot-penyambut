@@ -41,7 +41,7 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
   Sink volume set to 100% on 2026-11-25 (46% was inaudible); speaker on the GREEN/headphone jack. Volume knob = speaker.
   Not yet: real video content (re-enable autostart only once the real videos are in ~/media).
 - STM32F4 Discovery (omni 4 roda): `stm32/stm32_receiver/` = our version of altilize/Greeter-Robot-Microcontroller
-  `stm32_receiver` (motor pins, omni kinematics, 300 ms failsafe unchanged; ramp 3x faster in source 2026-11-27 = 1000/2000 PWM/s against wheel lag, NOT yet flashed); only the parser now reads
+  `stm32_receiver` (motor pins, omni kinematics, 300 ms failsafe unchanged; ramp unchanged 333/667 PWM/s; 2026-11-27 wheel lag was the old PS4 stick, not the ramp); only the parser now reads
   `M <dpad> <maju> <rotasi>` (Y = maju·100%, Z = rotasi·60%, D-pad 40 PWM overrides; X/strafe only from D-pad).
   FQBN `STMicroelectronics:stm32:Disco:pnum=DISCO_F407VG,usb=CDCgen,upload_method=swdMethod` (onboard ST-LINK,
   STM32CubeProgrammer installed). Flashed 2026-11-25; data path verified (50 Hz, err=0, X/Y/Z + wheel PWM correct
