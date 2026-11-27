@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Robot penyambut media player (Jetson Nano, Python 3.6, GStreamer 1.14).
 
-Loops MEDIA_DIR/idle.mp4. A line from the ESP32 over USB serial:
-  PLAY <name>  -> switch at once to MEDIA_DIR/<name>.mp4, back to idle when it ends
-  STOP         -> back to idle
-Anything else (ESP32 boot log, noise) is ignored.
+A silent video loops fullscreen (MEDIA_DIR/idle.mp4 at start). Sounds play on top of it.
+Lines from the ESP32 over USB serial:
+  PLAY <name>   -> play sound MEDIA_DIR/suara/<name>.(wav|mp3|ogg); the video keeps looping
+  VIDEO <name>  -> loop MEDIA_DIR/<name>.mp4 instead (a running sound keeps playing)
+  STOP          -> stop the sound (not a mute) and loop idle.mp4 (failsafe)
+Anything else (ESP32 boot log, '#' debug lines, noise) is ignored.
 
 Env overrides: MEDIA_DIR, SERIAL_PORT, BAUD, VIDEO_SINK, AUDIO_SINK (gst-launch syntax).
 Self-check: python3 penyambut.py --demo
@@ -24,6 +26,8 @@ gi.require_version("GdkX11", "3.0")
 from gi.repository import Gdk, GdkX11, GLib, Gst, GstVideo, Gtk  # noqa: E402,F401  GdkX11 enables get_xid()
 
 MEDIA_DIR = os.path.expanduser(os.environ.get("MEDIA_DIR", "~/media"))
+SOUND_DIR = os.path.join(MEDIA_DIR, "suara")
+SOUND_EXT = ("wav", "mp3", "ogg")
 SERIAL_PORT = os.environ.get("SERIAL_PORT", "/dev/ttyUSB0")
 BAUD = int(os.environ.get("BAUD", "115200"))
 # nvoverlaysink hangs on the 2nd clip in one process; nv3dsink doesn't. It draws into our fullscreen window.
@@ -38,12 +42,14 @@ def log(msg):
 
 
 def parse(line):
-    """'PLAY 3' -> '3', 'STOP' -> IDLE, anything else -> None."""
+    """'PLAY 3' -> ('sound', '3'), 'VIDEO loop2' -> ('video', 'loop2'), 'STOP' -> ('stop', IDLE), else None."""
     parts = line.strip().split()
     if len(parts) == 1 and parts[0].upper() == "STOP":
-        return IDLE
-    if len(parts) == 2 and parts[0].upper() == "PLAY" and NAME.fullmatch(parts[1]):
-        return parts[1]
+        return ("stop", IDLE)
+    if len(parts) == 2 and NAME.fullmatch(parts[1]):
+        kind = {"PLAY": "sound", "VIDEO": "video"}.get(parts[0].upper())
+        if kind:
+            return (kind, parts[1])
     return None
 
 
@@ -67,53 +73,84 @@ def fullscreen_window():
     return gdk_win.get_xid()
 
 
+def playbin(video_sink, audio_sink):
+    pb = Gst.ElementFactory.make("playbin")
+    pb.set_property("video-sink", Gst.parse_bin_from_description(video_sink, True))
+    pb.set_property("audio-sink", Gst.parse_bin_from_description(audio_sink, True))
+    return pb
+
+
+def start(pb, path):
+    pb.set_state(Gst.State.READY)
+    pb.set_property("uri", Gst.filename_to_uri(path))
+    pb.set_state(Gst.State.PLAYING)
+
+
 class Player:
     def __init__(self, xid):
-        self.pb = Gst.ElementFactory.make("playbin")
-        self.pb.set_property("video-sink", Gst.parse_bin_from_description(VIDEO_SINK, True))
-        self.pb.set_property("audio-sink", Gst.parse_bin_from_description(AUDIO_SINK, True))
-        bus = self.pb.get_bus()
+        self.video = playbin(VIDEO_SINK, "fakesink sync=true")  # videos are silent: drop their own audio
+        self.sound = playbin("fakesink", AUDIO_SINK)  # mp3 cover art must not open a second video window
+        bus = self.video.get_bus()
         bus.add_signal_watch()
-        bus.connect("message::eos", self.on_eos)
-        bus.connect("message::error", self.on_error)
+        bus.connect("message::eos", lambda *_: self.play_video(self.current))  # restart: seek after EOS froze
+        bus.connect("message::error", self.on_video_error)
         bus.enable_sync_message_emission()
         bus.connect("sync-message::element", self.on_sync, xid)
+        bus = self.sound.get_bus()
+        bus.add_signal_watch()
+        bus.connect("message::eos", lambda *_: self.sound.set_state(Gst.State.NULL))
+        bus.connect("message::error", self.on_sound_error)
         self.current = None
         self.retry = None
 
-    def play(self, name):
+    def command(self, cmd):
+        kind, name = cmd
+        if kind == "sound":
+            self.play_sound(name)
+            return False
+        if kind == "stop":  # R3: end the sound itself; the output stays unmuted for the next one
+            self.sound.set_state(Gst.State.NULL)
+        self.play_video(name)  # VIDEO (L3) lets a running sound keep playing
+        return False  # one-shot GLib callback
+
+    def play_video(self, name):
         path = os.path.join(MEDIA_DIR, name + ".mp4")
         if not os.path.isfile(path):
             log("file tidak ada: " + path)
             return False
         self.retry = None
-        self.pb.set_state(Gst.State.READY)
-        self.pb.set_property("uri", Gst.filename_to_uri(path))
-        self.pb.set_state(Gst.State.PLAYING)
+        start(self.video, path)
+        if name != self.current:  # don't log every loop
+            log("video " + name)
         self.current = name
-        log("play " + name)
-        return False  # one-shot when used as a GLib callback
+        return False
+
+    def play_sound(self, name):
+        for ext in SOUND_EXT:
+            path = os.path.join(SOUND_DIR, name + "." + ext)
+            if os.path.isfile(path):
+                start(self.sound, path)  # a new button cuts the previous sound off
+                log("suara " + name)
+                return
+        log("suara tidak ada: %s/%s.(%s)" % (SOUND_DIR, name, "|".join(SOUND_EXT)))
 
     @staticmethod
     def on_sync(_bus, msg, xid):
         if GstVideo.is_video_overlay_prepare_window_handle_message(msg):
             msg.src.set_window_handle(xid)
 
-    def on_eos(self, _bus, _msg):
-        # Restart instead of seek-to-0: with nvv4l2decoder the seek after EOS only worked once, then idle froze.
-        if self.current == IDLE:
-            log("loop idle")
-        self.play(IDLE)
-
-    def on_error(self, _bus, msg):
-        err, _dbg = msg.parse_error()
-        log("error %s: %s" % (self.current, err.message))
+    def on_video_error(self, _bus, msg):
+        log("error video %s: %s" % (self.current, msg.parse_error()[0].message))
         if self.retry is None:  # one failure posts several errors; recover once
             # a broken idle file would spin; wait before retrying it
-            self.retry = GLib.timeout_add_seconds(3 if self.current == IDLE else 0, self.play, IDLE)
+            self.retry = GLib.timeout_add_seconds(3 if self.current == IDLE else 0, self.play_video, IDLE)
+
+    def on_sound_error(self, _bus, msg):
+        log("error suara: " + msg.parse_error()[0].message)
+        self.sound.set_state(Gst.State.NULL)
 
 
-def read_serial(on_name):
+def read_serial(on_cmd):
     import serial
     last_err = None
     while True:
@@ -128,9 +165,9 @@ def read_serial(on_name):
                 while True:
                     lines, buf = split_lines(buf, s.read(s.in_waiting or 1))
                     for line in lines:
-                        name = parse(line.decode("ascii", "ignore"))
-                        if name:
-                            GLib.idle_add(on_name, name)
+                        cmd = parse(line.decode("ascii", "ignore"))
+                        if cmd:
+                            GLib.idle_add(on_cmd, cmd)
         except (OSError, serial.SerialException) as e:
             if str(e) != last_err:  # ESP32 unplugged for hours shouldn't flood the log
                 log("serial: %s (coba lagi tiap 2 dtk)" % e)
@@ -142,16 +179,18 @@ def main():
     Gst.init(None)
     Gtk.init(None)
     player = Player(fullscreen_window())
-    player.play(IDLE)
-    threading.Thread(target=read_serial, args=(player.play,), daemon=True).start()
+    player.play_video(IDLE)
+    threading.Thread(target=read_serial, args=(player.command,), daemon=True).start()
     Gtk.main()
 
 
 def demo():
-    assert parse("PLAY 3\r\n") == "3"
-    assert parse("play sambut") == "sambut"
-    assert parse("STOP") == IDLE
-    for bad in ["", "PLAY", "PLAY ../x", "PLAY a.mp4", "PLAY 1 2", "ets Jun  8 2016 rst:0x1", "PLAY " + "a" * 65]:
+    assert parse("PLAY 3\r\n") == ("sound", "3")
+    assert parse("play sambut") == ("sound", "sambut")
+    assert parse("VIDEO loop2") == ("video", "loop2")
+    assert parse("STOP") == ("stop", IDLE)
+    for bad in ["", "PLAY", "PLAY ../x", "PLAY a.mp4", "PLAY 1 2", "VIDEO", "SHOW 1", "# PLAY 1",
+                "ets Jun  8 2016 rst:0x1", "PLAY " + "a" * 65]:
         assert parse(bad) is None, bad
     lines, rest = split_lines(b"PL", b"AY 1\nSTO")
     assert lines == [b"PLAY 1"] and rest == b"STO"

@@ -104,16 +104,25 @@ int feed_byte(char c) {
 - USB (chip CP2102) → di Jetson muncul sebagai `/dev/ttyUSB0`.
 - **115200 baud, 8N1**, teks ASCII, satu baris per perintah.
 
-| Baris | Kapan | Aksi di Jetson |
+| Baris | Tombol | Aksi di Jetson |
 |---|---|---|
-| `PLAY 1` | ✕ (Silang) ditekan | putar `~/media/1.mp4` |
-| `PLAY 2` | ○ (Lingkaran) ditekan | putar `~/media/2.mp4` |
-| `PLAY 3` | □ (Kotak) ditekan | putar `~/media/3.mp4` |
-| `PLAY 4` | △ (Segitiga) ditekan | putar `~/media/4.mp4` |
+| `PLAY 1` | ✕ Silang | putar suara `~/media/suara/1.*` |
+| `PLAY 2` | □ Kotak | suara 2 |
+| `PLAY 3` | △ Segitiga | suara 3 |
+| `PLAY 4` | ○ Bulat | suara 4 |
+| `PLAY 5` | R1 | suara 5 |
+| `PLAY 6` | R2 | suara 6 |
+| `PLAY 7` | L1 | suara 7 |
+| `PLAY 8` | L2 | suara 8 |
+| `STOP` | R3 (klik stik kanan) | hentikan suara (bukan mute) + ganti ke video loop 1 (`idle.mp4`). **Failsafe** kalau salah pencet |
+| `VIDEO loop2` | L3 (klik stik kiri) | ganti ke video loop 2 (`loop2.mp4`) |
 
 - Dikirim **sekali per tekanan tombol**, tidak berulang.
-- Video langsung berganti walaupun video sebelumnya belum selesai. Setelah selesai, kembali ke `idle.mp4` (berputar terus).
-- Player Jetson juga mengenali `STOP` (kembali ke idle) dan `PLAY <nama>` (nama huruf/angka/`_`/`-`, memutar `<nama>.mp4`). Saat ini ESP32 belum mengirim keduanya.
+- Video selalu bisu dan berputar terus. Suara diputar di atas video yang sedang tampil, videonya tidak berganti.
+- L3 tidak menghentikan suara yang sedang diputar; R3 menghentikannya. Output audio tidak pernah di-mute.
+- Tombol suara baru langsung memotong suara sebelumnya. Setelah suara selesai, hening sampai tombol berikutnya.
+- File suara: `~/media/suara/<n>.wav`, `.mp3` atau `.ogg`. Video: `~/media/<nama>.mp4` (siapkan dengan `siapkan_video.sh`).
+- Saat Jetson menyala: video `idle.mp4`, tanpa suara.
 
 Baris debug yang juga keluar di port ini selalu diawali `#` dan **diabaikan Jetson**:
 ```
@@ -123,7 +132,7 @@ Baris debug yang juga keluar di port ini selalu diawali `#` dan **diabaikan Jets
 # 50 paket/dtk  dpad=0 maju=0 rotasi=0 online=1        (setiap 1 detik)
 ```
 Log boot ESP32 saat reset (`ets Jul 29 2019 ...`, `rst:0x1 ...`) juga diabaikan.
-Aturan untuk perubahan: **jangan pernah** mencetak teks yang diawali `PLAY` atau `STOP` sebagai debug.
+Aturan untuk perubahan: **jangan pernah** mencetak teks yang diawali `PLAY`, `VIDEO` atau `STOP` sebagai debug.
 
 ---
 
@@ -137,19 +146,19 @@ struct __attribute__((packed)) Packet {   // harus identik di kedua sketch
   uint8_t dpad;    // bitmask 1 atas, 2 bawah, 4 kanan, 8 kiri
   int8_t  maju;    // -100..100
   int8_t  rotasi;  // -100..100
-  uint8_t visual;  // 1..4 visual terakhir (0 = belum ada)
+  uint8_t visual;  // 1..10 tombol terakhir: 1-8 suara, 9 = R3, 10 = L3 (0 = belum ada)
   uint8_t seq;     // +1 tiap tombol visual ditekan (wrap 255 -> 0)
   uint8_t online;  // 1 = stik PS4 tersambung
 };
 ```
-Robot memicu `PLAY <visual>` saat `seq` berubah. Paket pertama setelah robot boot hanya dicatat, jadi tombol yang ditekan sebelum robot menyala tidak ikut diputar.
+Robot mengirim `PLAY <visual>` (1-8), `STOP` (9) atau `VIDEO loop2` (10) saat `seq` berubah. Paket pertama setelah robot boot hanya dicatat, jadi tombol yang ditekan sebelum robot menyala tidak ikut diputar.
 
 ## 4. ESP32 kontrol → USB (debug saja)
 Hanya untuk Serial Monitor (115200), tidak dipakai perangkat lain:
 ```
 ESP32 kontrol siap. BT 88:57:21:8E:4A:8E, WiFi 88:57:21:8E:4A:8C, hanya menerima stik BD:4D:DF:9D:66:E5
 PS4 terhubung: DualShock 4  MAC BD:4D:DF:9D:66:E5
->> VISUAL 1 (SILANG) seq=3
+>> VISUAL 1 (SILANG) seq=3      (nama: SILANG KOTAK SEGITIGA BULAT R1 R2 L1 L2 R3 L3)
 dpad=ATAS         maju= +45  rotasi= -10  visual=1 seq=3
 ESP-NOW: 50 ok, 0 gagal /dtk                              (setiap 1 detik)
 PS4 terputus -> netral
@@ -161,5 +170,6 @@ PS4 terputus -> netral
 | D-pad | `dpad` (bitmask) |
 | Joystick kiri, sumbu Y | `maju` |
 | Joystick kanan, sumbu X | `rotasi` |
-| ✕ ○ □ △ | visual 1 / 2 / 3 / 4 → `PLAY 1..4` ke Jetson |
+| ✕ □ △ ○ R1 R2 L1 L2 | visual 1..8 → `PLAY 1..8` (suara) ke Jetson |
+| R3 / L3 (klik stik) | visual 9 / 10 → `STOP` (video loop 1) / `VIDEO loop2` |
 | Stik lain | Ditolak, hanya stik `BD:4D:DF:9D:66:E5` yang boleh tersambung |

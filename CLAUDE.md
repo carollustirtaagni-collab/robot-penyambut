@@ -11,8 +11,15 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
   to `.desktop` to re-enable). Same day: idle loop fixed (restart on EOS; seek-after-EOS froze after 1 loop),
   run.sh filters NVIDIA log spam + rotates log at 5 MB, `siapkan_video.sh <input> <nama>` converts any video to
   1024x600 letterboxed 30 fps (nv3dsink stretches, ignores set_render_rectangle). `~/media/1.mp4` = user's ✕ video.
-- Player: `penyambut/` → Jetson `~/proyek/penyambut/`. Media in `~/media/` (`idle.mp4` loops, `<name>.mp4`
-  plays on `PLAY <name>`, `STOP` = idle; 115200 baud, /dev/ttyUSB0). Autostart: `~/.config/autostart/penyambut.desktop`
+- **2026-11-27 mode suara**: videos are silent loops, buttons only play sounds on top. `PLAY <n>` = sound
+  `~/media/suara/<n>.(wav|mp3|ogg)` (video keeps looping, new sound cuts the old one); `STOP` = loop `idle.mp4`
+  (= user's "loop 1", R3 failsafe); `VIDEO <name>` = loop `<name>.mp4` (L3 → `loop2.mp4`). STOP (R3) ends the running
+  sound (sound pipeline → NULL, never a mute); VIDEO (L3) leaves it playing (user's request). run.sh forces the USB card as default sink, unmuted, 100% (on 2026-11-27
+  Pulse had fallen back to the unconnected onboard `platform-sound` sink → no sound).
+  Buttons → visual: ✕1 □2 △3 ○4 R1=5 R2=6 L1=7 L2=8 (sounds = UKSW Dies Natalis narrations), R3=9, L3=10.
+  Player tested on the Jetson via a pty. Both ESP32s uploaded 2026-11-27; kontrol: all 10 buttons verified with the
+  PS4. Full chain verified by the user 2026-11-27 (sounds audible, R3 stops sound, L3 switches video); autostart still off.
+- Player: `penyambut/` → Jetson `~/proyek/penyambut/`. Media in `~/media/` (115200 baud, /dev/ttyUSB0). Autostart: `~/.config/autostart/penyambut.desktop`
   → `run.sh` (restart loop, log `penyambut.log`). Self-check: `python3 penyambut.py --demo`.
   Gotchas: nvoverlaysink hangs on the 2nd clip → nv3dsink drawing into a GTK fullscreen window. Screen 1024x600.
   Autologin (gdm3) on; screen lock/idle disabled via gsettings. Test clips with tones: `~/media-test/`.

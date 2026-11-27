@@ -1,6 +1,6 @@
 // ESP32 robot: terima Packet via ESP-NOW dari esp32_kontrol, lalu
 //   - Serial2 (GPIO16 RX, GPIO17 TX, 115200) -> STM32: "M <dpad> <maju> <rotasi>\n" tiap 20 ms
-//   - Serial  (USB, 115200)                  -> Jetson: "PLAY <1..4>\n" saat tombol visual ditekan
+//   - Serial  (USB, 115200)                  -> Jetson: "PLAY <1..8>\n" (suara), "STOP\n" (R3), "VIDEO loop2\n" (L3)
 // Failsafe: tidak ada paket > FAILSAFE_MS atau stik putus -> "M 0 0 0".
 // Baris debug di USB diawali '#': player Jetson mengabaikan semua yang bukan PLAY/STOP.
 // Board: esp32:esp32:esp32 (core esp32 3.x, BUKAN core Bluepad32).
@@ -90,8 +90,10 @@ void loop() {
 
   if (link) {
     // paket pertama setelah boot hanya dicatat: jangan putar ulang tombol yang ditekan sebelum robot nyala
-    if (haveSeq && p.seq != lastSeq && p.visual >= 1 && p.visual <= 4) {
-      Serial.printf("PLAY %u\n", p.visual);
+    if (haveSeq && p.seq != lastSeq) {
+      if (p.visual >= 1 && p.visual <= 8) Serial.printf("PLAY %u\n", p.visual);  // suara, video tetap
+      else if (p.visual == 9) Serial.print("STOP\n");                              // R3: video idle, suara mati
+      else if (p.visual == 10) Serial.print("VIDEO loop2\n");                      // L3: video loop2, suara mati
     }
     lastSeq = p.seq;
     haveSeq = true;

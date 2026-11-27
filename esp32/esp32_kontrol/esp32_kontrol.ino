@@ -19,7 +19,7 @@ struct __attribute__((packed)) Packet {
   uint8_t dpad;    // bit DPAD_UP/DOWN/RIGHT/LEFT dari Bluepad32
   int8_t maju;     // -100..100, joystick kiri Y (dorong ke depan = +)
   int8_t rotasi;   // -100..100, joystick kanan X (kanan = +)
-  uint8_t visual;  // 1..4 visual terakhir yang diminta, 0 = belum ada
+  uint8_t visual;  // 1..10 tombol visual terakhir (lihat VISUAL_BTN), 0 = belum ada
   uint8_t seq;     // +1 tiap tombol visual ditekan; penerima memicu saat seq berubah,
                    // jadi paket hilang tidak membuat visual hilang/terpicu dua kali
   uint8_t online;  // 1 = stik terhubung
@@ -32,9 +32,14 @@ void onSent(const uint8_t *, esp_now_send_status_t s) {  // ACK dari robot = pak
   else sentFail++;
 }
 
-// tombol aksi -> slot visual 1..4. Di PS4: A=Silang, B=Lingkaran, X=Kotak, Y=Segitiga
-static const uint16_t VISUAL_BTN[4] = {BUTTON_A, BUTTON_B, BUTTON_X, BUTTON_Y};
-static const char *VISUAL_NAME[4] = {"SILANG", "LINGKARAN", "KOTAK", "SEGITIGA"};
+// tombol -> visual 1..10 (index + 1). Bluepad32 di PS4: A=Silang, B=Bulat, X=Kotak, Y=Segitiga,
+// SHOULDER=R1/L1, TRIGGER=R2/L2, THUMB=klik stik R3/L3. Robot: 1..8 = suara, 9 = video idle (failsafe), 10 = video loop2.
+static const int N_VISUAL = 10;
+static const uint16_t VISUAL_BTN[N_VISUAL] = {BUTTON_A,          BUTTON_X,         BUTTON_Y,          BUTTON_B,
+                                              BUTTON_SHOULDER_R, BUTTON_TRIGGER_R, BUTTON_SHOULDER_L, BUTTON_TRIGGER_L,
+                                              BUTTON_THUMB_R,    BUTTON_THUMB_L};
+static const char *VISUAL_NAME[N_VISUAL] = {"SILANG", "KOTAK", "SEGITIGA", "BULAT", "R1",
+                                            "R2",     "L1",    "L2",       "R3",    "L3"};
 
 ControllerPtr ps4 = nullptr;
 Packet pkt = {}, shown = {};
@@ -129,7 +134,7 @@ void loop() {
     uint16_t b = ps4->buttons();
     uint16_t pressed = b & ~prevButtons;
     prevButtons = b;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < N_VISUAL; i++) {
       if (pressed & VISUAL_BTN[i]) {
         pkt.visual = i + 1;
         pkt.seq++;
