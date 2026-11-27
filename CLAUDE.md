@@ -7,7 +7,7 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
 - PS4 controller → (Bluetooth) ESP32. ESP32 → UART → STM32 Discovery (drives the actuators).
   ESP32 → USB serial → Jetson: commands to play pre-made video + sound on the robot's screen.
 - Jetson keeps the **desktop GUI** (graphical.target), do NOT switch to headless.
-- Autostart ON again since 2026-11-27 (was off 11-26..27). To disable: rename `~/.config/autostart/penyambut.desktop`
+- Autostart ON again since 2026-11-27 (was off 11-26..27); reboot test passed the same day (user). To disable: rename `~/.config/autostart/penyambut.desktop`
   to `.desktop.off` and `pkill -f run.sh; pkill -f penyambut.py`. 2026-11-26: idle loop fixed (restart on EOS; seek-after-EOS froze after 1 loop),
   run.sh filters NVIDIA log spam + rotates log at 5 MB, `siapkan_video.sh <input> <nama>` converts any video to
   1024x600 letterboxed 30 fps (nv3dsink stretches, ignores set_render_rectangle). `~/media/1.mp4` = user's ✕ video.
