@@ -27,7 +27,7 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
   WiFi MAC 88:57:21:8E:4A:8C (the other programmer's old controller board; BT = WiFi+2). Old kontrol 80:F3:DA:42:EB:18
   is retired (still has kontrol firmware; robot ignores it). Changing the remote = edit KONTROL_MAC in esp32_robot,
   re-upload robot, upload esp32_kontrol to the new board, re-pair PS4. Identify boards by `esptool read-mac`.
-  `esp32_kontrol`: core `esp32-bluepad32:esp32` 4.1.0 (NOT esp32:esp32). PS4 allowlist BD:4D:DF:9D:66:E5, D-pad,
+  `esp32_kontrol`: core `esp32-bluepad32:esp32` 4.1.0 (NOT esp32:esp32). PS4 allowlist 8C:41:F2:83:74:41 (since 2026-11-27; old stick BD:4D:DF:9D:66:E5 removed), D-pad,
   L-stick Y = maju, R-stick X = rotasi, ✕○□△ = visual 1-4; Packet struct with seq counter.
   `esp32_robot`: core esp32:esp32 3.3.12. ESP-NOW LR ch 1 from kontrol only → Serial2 GPIO17 TX/16 RX 115200 `M <dpad> <maju> <rotasi>` @50 Hz (dpad bits 1 atas, 2 bawah,
   4 kanan, 8 kiri; failsafe `M 0 0 0` after 300 ms) and USB `PLAY 1..4` to Jetson; debug lines start with `#`.
@@ -41,7 +41,7 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
   Sink volume set to 100% on 2026-11-25 (46% was inaudible); speaker on the GREEN/headphone jack. Volume knob = speaker.
   Not yet: real video content (re-enable autostart only once the real videos are in ~/media).
 - STM32F4 Discovery (omni 4 roda): `stm32/stm32_receiver/` = our version of altilize/Greeter-Robot-Microcontroller
-  `stm32_receiver` (motor pins, ramp, omni kinematics, 300 ms failsafe unchanged); only the parser now reads
+  `stm32_receiver` (motor pins, omni kinematics, 300 ms failsafe unchanged; ramp 3x faster in source 2026-11-27 = 1000/2000 PWM/s against wheel lag, NOT yet flashed); only the parser now reads
   `M <dpad> <maju> <rotasi>` (Y = maju·100%, Z = rotasi·60%, D-pad 40 PWM overrides; X/strafe only from D-pad).
   FQBN `STMicroelectronics:stm32:Disco:pnum=DISCO_F407VG,usb=CDCgen,upload_method=swdMethod` (onboard ST-LINK,
   STM32CubeProgrammer installed). Flashed 2026-11-25; data path verified (50 Hz, err=0, X/Y/Z + wheel PWM correct

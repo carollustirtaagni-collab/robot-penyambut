@@ -8,7 +8,7 @@
 #include <esp_wifi.h>
 #include <uni.h>
 
-static const char *PS4_MAC = "BD:4D:DF:9D:66:E5";  // hanya stik ini yang boleh konek
+static const char *PS4_MAC = "8C:41:F2:83:74:41";  // hanya stik ini yang boleh konek (2026-11-27; dulu BD:4D:DF:9D:66:E5)
 static const uint8_t ROBOT_MAC[6] = {0x68, 0x25, 0xDD, 0xE7, 0xE1, 0x04};  // WiFi MAC esp32_robot (DevKitC V4)
 static const uint8_t CHANNEL = 1;                   // harus sama dengan esp32_robot
 static const int DEADZONE = 40;                     // dari 512; naikkan kalau robot merayap saat stik dilepas
@@ -102,7 +102,8 @@ void setup() {
 
   bd_addr_t addr;
   sscanf_bd_addr(PS4_MAC, addr);
-  uni_bt_allowlist_add_addr(addr);  // tersimpan di NVS; menambah alamat yang sama dua kali tidak masalah
+  uni_bt_allowlist_remove_all();    // allowlist tersimpan di NVS: buang stik lama saat PS4_MAC diganti
+  uni_bt_allowlist_add_addr(addr);
   uni_bt_allowlist_set_enabled(true);
 
   WiFi.mode(WIFI_STA);

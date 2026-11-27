@@ -156,8 +156,8 @@ Robot mengirim `PLAY <visual>` (1-8), `STOP` (9) atau `VIDEO loop2` (10) saat `s
 ## 4. ESP32 kontrol → USB (debug saja)
 Hanya untuk Serial Monitor (115200), tidak dipakai perangkat lain:
 ```
-ESP32 kontrol siap. BT 88:57:21:8E:4A:8E, WiFi 88:57:21:8E:4A:8C, hanya menerima stik BD:4D:DF:9D:66:E5
-PS4 terhubung: DualShock 4  MAC BD:4D:DF:9D:66:E5
+ESP32 kontrol siap. BT 88:57:21:8E:4A:8E, WiFi 88:57:21:8E:4A:8C, hanya menerima stik 8C:41:F2:83:74:41
+PS4 terhubung: DualShock 4  MAC 8C:41:F2:83:74:41
 >> VISUAL 1 (SILANG) seq=3      (nama: SILANG KOTAK SEGITIGA BULAT R1 R2 L1 L2 R3 L3)
 dpad=ATAS         maju= +45  rotasi= -10  visual=1 seq=3
 ESP-NOW: 50 ok, 0 gagal /dtk                              (setiap 1 detik)
@@ -172,4 +172,4 @@ PS4 terputus -> netral
 | Joystick kanan, sumbu X | `rotasi` |
 | ✕ □ △ ○ R1 R2 L1 L2 | visual 1..8 → `PLAY 1..8` (suara) ke Jetson |
 | R3 / L3 (klik stik) | visual 9 / 10 → `STOP` (video loop 1) / `VIDEO loop2` |
-| Stik lain | Ditolak, hanya stik `BD:4D:DF:9D:66:E5` yang boleh tersambung |
+| Stik lain | Ditolak, hanya stik `8C:41:F2:83:74:41` yang boleh tersambung |

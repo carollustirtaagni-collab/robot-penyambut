@@ -36,12 +36,14 @@ const int16_t DPAD_PWM = 40;      // D-pad: maju/mundur/geser kiri/kanan pelan
 const int PWM_LIMIT = 125;
 
 // ===== RAMP (anti sentak) =====
-// Naik  : 0 -> 100 PWM dalam ~0.3 s  (halus saat mulai jalan)
-// Turun : 100 -> 0 PWM dalam ~0.15 s (cepat berhenti, tetap responsif)
+// Naik  : 0 -> 100 PWM dalam ~0.1 s
+// Turun : 100 -> 0 PWM dalam ~0.05 s
+// 2026-11-27: dipercepat 3x (dulu 333/667 = 0.3/0.15 s) karena gerak roda terasa delay di lantai.
+// Kalau robot jadi menyentak, turunkan lagi angkanya.
 // Ganti arah: turun dulu ke 0 dengan laju "turun", lalu naik dengan laju "naik".
 // Failsafe: langsung 0 tanpa ramp.
-const float ACCEL_PWM_PER_S = 333.0f;
-const float DECEL_PWM_PER_S = 667.0f;
+const float ACCEL_PWM_PER_S = 1000.0f;
+const float DECEL_PWM_PER_S = 2000.0f;
 
 int16_t X = 0, Y = 0, Z = 0;   // target (PWM) dari esp32_robot
 float rX = 0, rY = 0, rZ = 0;  // nilai setelah ramp
