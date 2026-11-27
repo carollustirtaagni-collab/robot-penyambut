@@ -7,8 +7,8 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
 - PS4 controller → (Bluetooth) ESP32. ESP32 → UART → STM32 Discovery (drives the actuators).
   ESP32 → USB serial → Jetson: commands to play pre-made video + sound on the robot's screen.
 - Jetson keeps the **desktop GUI** (graphical.target), do NOT switch to headless.
-- **2026-11-26: autostart DISABLED at the user's request** (`~/.config/autostart/penyambut.desktop.off`; rename back
-  to `.desktop` to re-enable). Same day: idle loop fixed (restart on EOS; seek-after-EOS froze after 1 loop),
+- Autostart ON again since 2026-11-27 (was off 11-26..27). To disable: rename `~/.config/autostart/penyambut.desktop`
+  to `.desktop.off` and `pkill -f run.sh; pkill -f penyambut.py`. 2026-11-26: idle loop fixed (restart on EOS; seek-after-EOS froze after 1 loop),
   run.sh filters NVIDIA log spam + rotates log at 5 MB, `siapkan_video.sh <input> <nama>` converts any video to
   1024x600 letterboxed 30 fps (nv3dsink stretches, ignores set_render_rectangle). `~/media/1.mp4` = user's ✕ video.
 - **2026-11-27 mode suara**: videos are silent loops, buttons only play sounds on top. `PLAY <n>` = sound
@@ -18,7 +18,7 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
   Pulse had fallen back to the unconnected onboard `platform-sound` sink → no sound).
   Buttons → visual: ✕1 □2 △3 ○4 R1=5 R2=6 L1=7 L2=8 (sounds = UKSW Dies Natalis narrations), R3=9, L3=10.
   Player tested on the Jetson via a pty. Both ESP32s uploaded 2026-11-27; kontrol: all 10 buttons verified with the
-  PS4. Full chain verified by the user 2026-11-27 (sounds audible, R3 stops sound, L3 switches video); autostart still off.
+  PS4. Full chain verified by the user 2026-11-27 (sounds audible, R3 stops sound, L3 switches video).
 - Player: `penyambut/` → Jetson `~/proyek/penyambut/`. Media in `~/media/` (115200 baud, /dev/ttyUSB0). Autostart: `~/.config/autostart/penyambut.desktop`
   → `run.sh` (restart loop, log `penyambut.log`). Self-check: `python3 penyambut.py --demo`.
   Gotchas: nvoverlaysink hangs on the 2nd clip → nv3dsink drawing into a GTK fullscreen window. Screen 1024x600.
