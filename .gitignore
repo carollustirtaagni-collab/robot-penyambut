@@ -1,3 +1,4 @@
 # untouched clone of the other programmer's repo (has its own .git): https://github.com/altilize/Greeter-Robot-Microcontroller
 stm32/Greeter-Robot-Microcontroller/
 *.log
+build/

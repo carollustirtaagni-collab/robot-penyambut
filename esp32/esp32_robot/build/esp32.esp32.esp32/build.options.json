@@ -1,9 +1,0 @@
-{
-  "additionalFiles": "",
-  "compiler.optimization_flags": "-Os",
-  "customBuildProperties": "",
-  "fqbn": "esp32:esp32:esp32",
-  "hardwareFolders": "C:\\Users\\USER\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12,C:\\Users\\USER\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12",
-  "otherLibrariesFolders": "C:\\Users\\USER\\Documents\\Arduino\\libraries",
-  "sketchLocation": "D:\\02-proyek\\jetson-nano\\esp32\\esp32_robot"
-}
