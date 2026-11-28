@@ -1,0 +1,198 @@
+<title>Tombol DS4 Robot Penyambut</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column, controller diagram on top, then the button map grouped by job (suara, video, gerak, nyala). */
+:root {
+  --bg: #f3f5f9; --surface: #ffffff; --fg: #18202e; --muted: #5b667a; --line: #d9dee8;
+  --accent: #2f5fd0;            /* DS4 light bar blue */
+  --body: #2a3242; --body-fg: #e9edf5;
+  --tri: #1f9e6e; --cir: #d6404e; --crs: #3a6fd8; --sqr: #c2479a;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151d; --surface: #1a2030; --fg: #e8ecf4; --muted: #9aa5b8; --line: #2c3446;
+  --accent: #7ea2ff; --body: #2e3850; --body-fg: #e9edf5;
+  --tri: #3cc893; --cir: #ff6b78; --crs: #7ea2ff; --sqr: #ee7cc6; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151d; --surface: #1a2030; --fg: #e8ecf4; --muted: #9aa5b8; --line: #2c3446;
+  --accent: #7ea2ff; --body: #2e3850; --body-fg: #e9edf5;
+  --tri: #3cc893; --cir: #ff6b78; --crs: #7ea2ff; --sqr: #ee7cc6; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 880px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; line-height: 1.15; }
+h2 { font-size: 1.15rem; display: flex; align-items: baseline; gap: 10px; }
+h2 small { font-family: var(--font-body); font-weight: 500; font-size: .8rem; color: var(--muted); }
+header p { margin: 6px 0 0; color: var(--muted); max-width: 62ch; }
+.mac { font-family: var(--font-mono); font-size: .85em; color: var(--fg); }
+
+.pad { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.pad svg { display: block; width: 100%; height: auto; }
+
+section { display: grid; gap: 10px; }
+.rows { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 14px; align-items: center;
+  padding: 11px 14px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.what { min-width: 0; }
+.what b { font-weight: 600; }
+.what .file { display: block; font-family: var(--font-mono); font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+.dur { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+
+.key { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 56px; height: 34px;
+  padding: 0 10px; border-radius: 999px; background: var(--body); color: var(--body-fg);
+  font-family: var(--font-display); font-weight: 700; font-size: .95rem; justify-self: start; }
+.key .n { font-family: var(--font-body); font-weight: 600; font-size: .72rem; opacity: .75; }
+.key.sym { font-size: 1.15rem; }
+.tri { color: var(--tri); } .cir { color: var(--cir); } .crs { color: var(--crs); } .sqr { color: var(--sqr); }
+.key .tri, .key .cir, .key .crs, .key .sqr { filter: brightness(1.25); }
+
+.note { margin: 0; color: var(--muted); font-size: .88rem; max-width: 70ch; }
+.warn { border-left: 3px solid var(--cir); padding-left: 10px; }
+
+@media (max-width: 520px) {
+  .row { grid-template-columns: 64px minmax(0, 1fr); }
+  .dur { grid-column: 2; }
+  h1 { font-size: 1.55rem; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Tombol DS4 Robot Penyambut</h1>
+    <p>Pegangan operator untuk Dies Natalis ke-70 UKSW. Video di layar selalu bisu dan berulang terus, tombol suara hanya memutar narasi di atasnya. Stik yang terdaftar: <span class="mac">8C:41:F2:83:74:41</span>.</p>
+  </header>
+
+  <div class="pad" role="img" aria-label="Denah stik DS4 dengan fungsi tiap tombol">
+    <svg viewBox="0 0 760 370" xmlns="http://www.w3.org/2000/svg" font-family="Inter, system-ui, sans-serif">
+      <!-- shoulder buttons -->
+      <g font-size="15" font-weight="700" text-anchor="middle">
+        <rect x="130" y="14" width="130" height="26" rx="10" fill="var(--body)"/>
+        <text x="195" y="32" fill="var(--body-fg)">L2 · suara 8</text>
+        <rect x="130" y="44" width="130" height="22" rx="8" fill="var(--body)" opacity=".85"/>
+        <text x="195" y="60" fill="var(--body-fg)" font-size="14">L1 · suara 7</text>
+        <rect x="500" y="14" width="130" height="26" rx="10" fill="var(--body)"/>
+        <text x="565" y="32" fill="var(--body-fg)">R2 · suara 6</text>
+        <rect x="500" y="44" width="130" height="22" rx="8" fill="var(--body)" opacity=".85"/>
+        <text x="565" y="60" fill="var(--body-fg)" font-size="14">R1 · suara 5</text>
+      </g>
+      <!-- body -->
+      <path d="M170 74 Q380 56 590 74 Q660 84 690 144 Q740 264 700 324 Q670 354 630 334 Q590 304 560 254 L200 254 Q170 304 130 334 Q90 354 60 324 Q20 264 70 144 Q100 84 170 74 Z"
+            fill="var(--surface)" stroke="var(--muted)" stroke-width="2"/>
+      <!-- touchpad, share, options, ps -->
+      <rect x="300" y="86" width="160" height="86" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/>
+      <text x="380" y="134" text-anchor="middle" font-size="12" fill="var(--muted)">touchpad (tidak dipakai)</text>
+      <rect x="262" y="92" width="26" height="14" rx="7" fill="var(--body)"/>
+      <text x="275" y="122" text-anchor="middle" font-size="11" fill="var(--muted)">SHARE</text>
+      <rect x="472" y="92" width="26" height="14" rx="7" fill="var(--body)"/>
+      <text x="485" y="122" text-anchor="middle" font-size="11" fill="var(--muted)">OPTIONS</text>
+      <circle cx="380" cy="200" r="13" fill="var(--body)"/>
+      <text x="380" y="205" text-anchor="middle" font-size="10" font-weight="700" fill="var(--body-fg)">PS</text>
+      <text x="380" y="232" text-anchor="middle" font-size="11" fill="var(--muted)">nyalakan</text>
+      <!-- d-pad -->
+      <g fill="var(--body)">
+        <rect x="176" y="118" width="28" height="68" rx="5"/>
+        <rect x="156" y="138" width="68" height="28" rx="5"/>
+      </g>
+      <g font-size="11" fill="var(--muted)" text-anchor="middle">
+        <text x="190" y="110">maju pelan</text>
+        <text x="190" y="202">mundur pelan</text>
+        <text x="122" y="156">geser kiri</text>
+        <text x="258" y="156">geser kanan</text>
+      </g>
+      <!-- face buttons -->
+      <g>
+        <circle cx="570" cy="114" r="17" fill="var(--body)"/>
+        <path d="M570 104 L579 120 L561 120 Z" fill="none" stroke="var(--tri)" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="606" cy="150" r="17" fill="var(--body)"/>
+        <circle cx="606" cy="150" r="8" fill="none" stroke="var(--cir)" stroke-width="2.5"/>
+        <circle cx="570" cy="186" r="17" fill="var(--body)"/>
+        <path d="M563 179 L577 193 M577 179 L563 193" stroke="var(--crs)" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="534" cy="150" r="17" fill="var(--body)"/>
+        <rect x="527" y="143" width="14" height="14" fill="none" stroke="var(--sqr)" stroke-width="2.5"/>
+      </g>
+      <g font-size="13" font-weight="700" fill="var(--fg)" text-anchor="middle">
+        <text x="570" y="88">3</text>
+        <text x="640" y="155">4</text>
+        <text x="570" y="222">1</text>
+        <text x="500" y="155">2</text>
+      </g>
+      <!-- sticks -->
+      <circle cx="290" cy="214" r="28" fill="var(--body)"/>
+      <circle cx="290" cy="214" r="18" fill="none" stroke="var(--body-fg)" stroke-opacity=".35" stroke-width="2"/>
+      <text x="290" y="219" text-anchor="middle" font-size="13" font-weight="700" fill="var(--body-fg)">L3</text>
+      <circle cx="470" cy="214" r="28" fill="var(--body)"/>
+      <circle cx="470" cy="214" r="18" fill="none" stroke="var(--body-fg)" stroke-opacity=".35" stroke-width="2"/>
+      <text x="470" y="219" text-anchor="middle" font-size="13" font-weight="700" fill="var(--body-fg)">R3</text>
+      <g font-size="12" text-anchor="middle" fill="var(--fg)">
+        <text x="200" y="285">Stik kiri ↕ maju / mundur</text>
+        <text x="200" y="302" fill="var(--muted)">klik L3 = video loop 2</text>
+        <text x="560" y="285">Stik kanan ↔ putar</text>
+        <text x="560" y="302" fill="var(--muted)">klik R3 = video loop 1 + suara stop</text>
+      </g>
+      <text x="380" y="352" text-anchor="middle" font-size="12" fill="var(--muted)">angka = nomor suara · L1 L2 R1 R2 ada di sisi atas stik</text>
+    </svg>
+  </div>
+
+  <section>
+    <h2>Suara narasi <small>tombol suara baru langsung memotong suara sebelumnya, video tidak berganti</small></h2>
+    <div class="rows">
+      <div class="row"><span class="key sym"><span class="crs">✕</span><span class="n">1</span></span>
+        <span class="what"><b>Narasi Robot Dies Natalis UKSW</b><span class="file">Narasi Robot Dies Natalis UKSW.wav</span></span><span class="dur">34 dtk</span></div>
+      <div class="row"><span class="key sym"><span class="sqr">□</span><span class="n">2</span></span>
+        <span class="what"><b>Rektor UKSW</b><span class="file">1. Rektor UKSW.mp3</span></span><span class="dur">13 dtk</span></div>
+      <div class="row"><span class="key sym"><span class="tri">△</span><span class="n">3</span></span>
+        <span class="what"><b>Ketua Pembina YPTKSW</b><span class="file">2. Ketua Pembina YPTKSW.mp3</span></span><span class="dur">8 dtk</span></div>
+      <div class="row"><span class="key sym"><span class="cir">○</span><span class="n">4</span></span>
+        <span class="what"><b>Ketua pimpinan senat</b><span class="file">3. Ketua pipmpinan senator.mp3</span></span><span class="dur">7 dtk</span></div>
+      <div class="row"><span class="key">R1<span class="n">5</span></span>
+        <span class="what"><b>Dekan FKIP</b><span class="file">4. Dekan FKIP.mp3</span></span><span class="dur">10 dtk</span></div>
+      <div class="row"><span class="key">R2<span class="n">6</span></span>
+        <span class="what"><b>Direktur direktorat talenta unggul</b><span class="file">5. Direktur direktorat talenta unggul.mp3</span></span><span class="dur">13 dtk</span></div>
+      <div class="row"><span class="key">L1<span class="n">7</span></span>
+        <span class="what"><b>BPMU</b><span class="file">6. BPMU.mp3</span></span><span class="dur">12 dtk</span></div>
+      <div class="row"><span class="key">L2<span class="n">8</span></span>
+        <span class="what"><b>Ketua dewan pegawai UKSW</b><span class="file">7. Ketua dewan pegawai uksw.mp3</span></span><span class="dur">13 dtk</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Video layar <small>bisu, berulang terus</small></h2>
+    <div class="rows">
+      <div class="row"><span class="key">R3</span>
+        <span class="what"><b>Video loop 1 + hentikan suara</b> (failsafe kalau salah pencet). Video ini juga yang tampil saat Jetson menyala.<span class="file">loop 1.mp4</span></span><span class="dur">28 dtk</span></div>
+      <div class="row"><span class="key">L3</span>
+        <span class="what"><b>Video loop 2 "SELAMAT DATANG!"</b> Suara yang sedang jalan tetap lanjut.<span class="file">lv_0_20261127124618.mp4</span></span><span class="dur">5 dtk</span></div>
+    </div>
+    <p class="note warn">R3 dan L3 adalah klik stik. Tekan stik pelan saat menyetir supaya video tidak berganti tanpa sengaja.</p>
+  </section>
+
+  <section>
+    <h2>Gerak robot</h2>
+    <div class="rows">
+      <div class="row"><span class="key">Stik L</span>
+        <span class="what"><b>Dorong ke depan / tarik ke belakang</b> = maju / mundur, kecepatan sesuai dorongan.</span><span class="dur"></span></div>
+      <div class="row"><span class="key">Stik R</span>
+        <span class="what"><b>Dorong ke kanan / kiri</b> = putar di tempat ke kanan / kiri (maks. 60%).</span><span class="dur"></span></div>
+      <div class="row"><span class="key">D-pad</span>
+        <span class="what"><b>↑ ↓</b> maju / mundur pelan, <b>← →</b> geser ke samping pelan. D-pad mengalahkan stik.</span><span class="dur"></span></div>
+    </div>
+    <p class="note">Stik terputus atau remote mati: robot berhenti sendiri dalam 0,3 detik.</p>
+  </section>
+
+  <section>
+    <h2>Menyalakan stik</h2>
+    <div class="rows">
+      <div class="row"><span class="key">PS</span>
+        <span class="what"><b>Tekan sekali</b> sampai lampu stik biru. Itu tanda sudah tersambung ke remote.</span><span class="dur"></span></div>
+      <div class="row"><span class="key">SHARE+PS</span>
+        <span class="what"><b>Tahan bersamaan</b> sampai lampu berkedip cepat. Hanya perlu untuk pairing ulang. Stik lain selalu ditolak.</span><span class="dur"></span></div>
+    </div>
+  </section>
+</div>

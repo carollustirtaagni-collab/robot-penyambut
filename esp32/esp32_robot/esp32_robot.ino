@@ -9,7 +9,8 @@
 #include <esp_wifi.h>
 
 static const uint8_t KONTROL_MAC[6] = {0x88, 0x57, 0x21, 0x8E, 0x4A, 0x8C};  // WiFi MAC esp32_kontrol (remote)
-static const uint8_t CHANNEL = 1;           // harus sama di kedua ESP32; ganti kalau channel ini ramai di lokasi
+static const uint8_t CHANNEL = 11;          // harus sama di kedua ESP32; ganti kalau channel ini ramai di lokasi
+                                            // (2026-11-28: ch 1 bentrok router "551" -> 17-40 paket/dtk)
 static const uint32_t FAILSAFE_MS = 300;
 static const uint32_t STM32_MS = 20;        // 50 Hz, sekaligus jadi heartbeat untuk STM32
 static const int STM32_RX = 16, STM32_TX = 17;
@@ -42,7 +43,8 @@ void setup() {
   Serial.begin(115200);
   Serial2.begin(115200, SERIAL_8N1, STM32_RX, STM32_TX);
   WiFi.mode(WIFI_STA);
-  esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_LR);  // Long Range: jangkauan lebih jauh, harus sama di kontrol
+  // Tanpa Long Range, harus sama di kontrol: LR makan waktu udara lama dan kalah berebut channel.
+  esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
   esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() != ESP_OK) {
     Serial.println("# ESP-NOW gagal init, restart");

@@ -10,7 +10,7 @@
 
 static const char *PS4_MAC = "8C:41:F2:83:74:41";  // hanya stik ini yang boleh konek (2026-11-27; dulu BD:4D:DF:9D:66:E5)
 static const uint8_t ROBOT_MAC[6] = {0x68, 0x25, 0xDD, 0xE7, 0xE1, 0x04};  // WiFi MAC esp32_robot (DevKitC V4)
-static const uint8_t CHANNEL = 1;                   // harus sama dengan esp32_robot
+static const uint8_t CHANNEL = 11;                  // harus sama dengan esp32_robot (2026-11-28: ch 1 bentrok router "551")
 static const int DEADZONE = 40;                     // dari 512; naikkan kalau robot merayap saat stik dilepas
 static const uint32_t PRINT_MS = 50;                // maks 20 baris/detik di Serial Monitor
 static const uint32_t SEND_MS = 20;                 // 50 paket/detik
@@ -27,9 +27,11 @@ struct __attribute__((packed)) Packet {
 static_assert(sizeof(Packet) == 6, "Packet harus sama dengan esp32_robot");
 
 volatile uint32_t sentOk = 0, sentFail = 0;
+volatile bool inFlight = false;  // paket sebelumnya belum selesai (ACK/gagal)
 void onSent(const uint8_t *, esp_now_send_status_t s) {  // ACK dari robot = paket sampai
   if (s == ESP_NOW_SEND_SUCCESS) sentOk++;
   else sentFail++;
+  inFlight = false;
 }
 
 // tombol -> visual 1..10 (index + 1). Bluepad32 di PS4: A=Silang, B=Bulat, X=Kotak, Y=Segitiga,
@@ -107,7 +109,8 @@ void setup() {
   uni_bt_allowlist_set_enabled(true);
 
   WiFi.mode(WIFI_STA);
-  esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_LR);  // Long Range, harus sama di robot
+  // Tanpa Long Range: LR (rate rendah) makan waktu udara lama dan kalah berebut channel. Jarak antar-ESP dekat.
+  esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
   esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() != ESP_OK) {
     Serial.println("ESP-NOW gagal init, restart");
@@ -152,9 +155,11 @@ void loop() {
   }
 
   static uint32_t lastSend = 0, lastStat = 0;
-  if (millis() - lastSend >= SEND_MS) {
+  // Channel ramai (ruangan penuh orang): jangan antrekan paket. Kirim hanya saat paket sebelumnya selesai,
+  // jadi yang sampai selalu keadaan stik terbaru, bukan antrean paket basi. 100 ms = pengaman kalau callback hilang.
+  if (millis() - lastSend >= SEND_MS && (!inFlight || millis() - lastSend >= 100)) {
     lastSend = millis();
-    esp_now_send(ROBOT_MAC, (const uint8_t *)&pkt, sizeof pkt);
+    inFlight = esp_now_send(ROBOT_MAC, (const uint8_t *)&pkt, sizeof pkt) == ESP_OK;
   }
   if (millis() - lastStat >= 1000) {  // uji jarak: gagal tinggi = robot di luar jangkauan / mati
     lastStat = millis();

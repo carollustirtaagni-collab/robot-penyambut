@@ -126,7 +126,7 @@ int feed_byte(char c) {
 
 Baris debug yang juga keluar di port ini selalu diawali `#` dan **diabaikan Jetson**:
 ```
-# ESP32 robot siap. MAC 68:25:DD:E7:E1:04, channel 1, menunggu esp32_kontrol
+# ESP32 robot siap. MAC 68:25:DD:E7:E1:04, channel 11, menunggu esp32_kontrol
 # link OK
 # link HILANG -> failsafe M 0 0 0
 # 50 paket/dtk  dpad=0 maju=0 rotasi=0 online=1        (setiap 1 detik)
@@ -138,7 +138,7 @@ Aturan untuk perubahan: **jangan pernah** mencetak teks yang diawali `PLAY`, `VI
 
 ## 3. ESP32 kontrol → ESP32 robot (ESP-NOW, referensi)
 
-Bukan serial: paket **biner 6 byte**, **50×/detik**, unicast ke MAC robot, WiFi channel 1, mode `WIFI_PROTOCOL_LR`.
+Bukan serial: paket **biner 6 byte**, **50×/detik**, unicast ke MAC robot, WiFi channel 11, mode normal 802.11b/g/n (Long Range dimatikan 2026-11-28 karena kalah berebut channel di ruangan ramai). Paket baru hanya dikirim setelah paket sebelumnya selesai, jadi tidak ada antrean paket basi.
 Robot hanya menerima dari MAC kontrol (`KONTROL_MAC` di esp32_robot) dan panjang tepat 6 byte.
 
 ```c
