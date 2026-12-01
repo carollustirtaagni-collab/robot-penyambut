@@ -8,7 +8,10 @@ Lines from the ESP32 over USB serial:
   STOP          -> stop the sound (not a mute) and loop idle.mp4 (failsafe)
 Anything else (ESP32 boot log, '#' debug lines, noise) is ignored.
 
-Env overrides: MEDIA_DIR, SERIAL_PORT, BAUD, VIDEO_SINK, AUDIO_SINK (gst-launch syntax).
+Playlist mode (LAGU_DIR set, e.g. Christmas theme): no serial control at all; idle.mp4 loops and every song in
+LAGU_DIR plays in name order, then starts over. The folder is re-read per song, so added files join the loop.
+
+Env overrides: MEDIA_DIR, LAGU_DIR, SERIAL_PORT, BAUD, VIDEO_SINK, AUDIO_SINK (gst-launch syntax).
 Self-check: python3 penyambut.py --demo
 """
 import os
@@ -28,6 +31,7 @@ from gi.repository import Gdk, GdkX11, GLib, Gst, GstVideo, Gtk  # noqa: E402,F4
 MEDIA_DIR = os.path.expanduser(os.environ.get("MEDIA_DIR", "~/media"))
 SOUND_DIR = os.path.join(MEDIA_DIR, "suara")
 SOUND_EXT = ("wav", "mp3", "ogg")
+LAGU_DIR = os.path.expanduser(os.environ.get("LAGU_DIR", ""))  # set = playlist mode, no controller
 SERIAL_PORT = os.environ.get("SERIAL_PORT", "/dev/ttyUSB0")
 BAUD = int(os.environ.get("BAUD", "115200"))
 # nvoverlaysink hangs on the 2nd clip in one process; nv3dsink doesn't. It draws into our fullscreen window.
@@ -51,6 +55,16 @@ def parse(line):
         if kind:
             return (kind, parts[1])
     return None
+
+
+def next_song(folder, previous):
+    """Song after `previous` (file name) in name order, wrapping around; None if the folder has no songs."""
+    try:
+        songs = sorted(f for f in os.listdir(folder) if f.lower().rsplit(".", 1)[-1] in SOUND_EXT)
+    except OSError:
+        return None
+    later = [s for s in songs if previous is None or s > previous]
+    return (later or songs or [None])[0]
 
 
 def split_lines(buf, chunk):
@@ -98,10 +112,12 @@ class Player:
         bus.connect("sync-message::element", self.on_sync, xid)
         bus = self.sound.get_bus()
         bus.add_signal_watch()
-        bus.connect("message::eos", lambda *_: self.sound.set_state(Gst.State.NULL))
+        bus.connect("message::eos", self.on_sound_end)
         bus.connect("message::error", self.on_sound_error)
         self.current = None
         self.retry = None
+        self.song = None  # playlist mode: file name of the song playing now
+        self.song_pending = None
 
     def command(self, cmd):
         kind, name = cmd
@@ -145,9 +161,32 @@ class Player:
             # a broken idle file would spin; wait before retrying it
             self.retry = GLib.timeout_add_seconds(3 if self.current == IDLE else 0, self.play_video, IDLE)
 
+    def on_sound_end(self, *_):
+        self.sound.set_state(Gst.State.NULL)
+        self.queue_song(0)
+
     def on_sound_error(self, _bus, msg):
         log("error suara: " + msg.parse_error()[0].message)
         self.sound.set_state(Gst.State.NULL)
+        self.queue_song(1000)  # broken file: skip it, but don't spin through the folder
+
+    def queue_song(self, delay_ms):
+        if LAGU_DIR and self.song_pending is None:  # one failure posts several errors; advance once
+            self.song_pending = GLib.timeout_add(delay_ms, self.play_next_song)
+
+    def play_next_song(self):
+        self.song_pending = None
+        name = next_song(LAGU_DIR, self.song or None)
+        if name is None:
+            if self.song is not False:  # log once, not every retry
+                log("belum ada lagu di " + LAGU_DIR + " (cek lagi tiap 5 dtk)")
+            self.song = False
+            self.queue_song(5000)
+            return False
+        start(self.sound, os.path.join(LAGU_DIR, name))
+        self.song = name
+        log("lagu " + name)
+        return False
 
 
 def read_serial(on_cmd):
@@ -180,7 +219,11 @@ def main():
     Gtk.init(None)
     player = Player(fullscreen_window())
     player.play_video(IDLE)
-    threading.Thread(target=read_serial, args=(player.command,), daemon=True).start()
+    if LAGU_DIR:
+        log("mode playlist: " + LAGU_DIR + " (tanpa kontrol)")
+        player.play_next_song()
+    else:
+        threading.Thread(target=read_serial, args=(player.command,), daemon=True).start()
     Gtk.main()
 
 
@@ -195,6 +238,16 @@ def demo():
     lines, rest = split_lines(b"PL", b"AY 1\nSTO")
     assert lines == [b"PLAY 1"] and rest == b"STO"
     assert split_lines(b"", b"x" * 300) == ([], b"")
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        assert next_song(d, None) is None
+        for f in ["2 Silent Night.mp3", "1 Jingle Bells.WAV", "cover.jpg", "3 Joy.ogg"]:
+            open(os.path.join(d, f), "w").close()
+        assert next_song(d, None) == "1 Jingle Bells.WAV"
+        assert next_song(d, "1 Jingle Bells.WAV") == "2 Silent Night.mp3"
+        assert next_song(d, "3 Joy.ogg") == "1 Jingle Bells.WAV"  # wraps around
+        assert next_song(d, "2b deleted.mp3") == "3 Joy.ogg"  # current song removed meanwhile
+    assert next_song("/nonexistent", None) is None
     print("demo OK")
 
 

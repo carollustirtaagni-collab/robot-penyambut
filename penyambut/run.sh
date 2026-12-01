@@ -4,7 +4,14 @@ cd "$(dirname "$(readlink -f "$0")")"
 xset s off s noblank -dpms 2>/dev/null
 gsettings set org.gnome.desktop.session idle-delay 0 2>/dev/null
 gsettings set org.gnome.desktop.screensaver lock-enabled false 2>/dev/null
+# Christmas theme: `touch natal.on` here -> loop ~/media-natal/idle.mp4 + songs in ~/media-natal/lagu, no controller.
+# `rm natal.on` -> back to the controller mode (~/media). Takes effect at the next player start.
 while true; do
+    if [ -f natal.on ]; then
+        export MEDIA_DIR="$HOME/media-natal" LAGU_DIR="$HOME/media-natal/lagu"
+    else
+        unset MEDIA_DIR LAGU_DIR
+    fi
     # PulseAudio sometimes falls back to the Jetson's own (unconnected) analog output: always use the USB card
     USB_SINK=$(pactl list short sinks 2>/dev/null | awk '/usb/ {print $2; exit}')
     if [ -n "$USB_SINK" ]; then

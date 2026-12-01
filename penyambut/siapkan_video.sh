@@ -3,12 +3,14 @@
 # 1024x600 with black borders (aspect kept), 30 fps, H.264 (HW encoder) + AAC stereo if the input has audio.
 # nv3dsink can't keep aspect ratio itself, so this is done once per file instead of at play time.
 # nvvidconv is pinned to the source size: otherwise it negotiates 1024x600 and stretches before videoscale pads.
-# usage: siapkan_video.sh <input> <nama>   ->  ~/media/<nama>.mp4   (e.g. nama = idle, 1, 2, 3, 4)
+# usage: siapkan_video.sh <input> <nama>   ->  ~/media/<nama>.mp4   (e.g. nama = idle, loop2)
+#        OUT_DIR=~/media-natal siapkan_video.sh <input> idle   ->  video tema Natal
 set -e
 IN="$1"; NAME="$2"
 W=${W:-1024}; H=${H:-600}  # screen size
 [ -f "$IN" ] && [[ "$NAME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "usage: $0 <input> <nama>"; exit 1; }
-OUT="$HOME/media/$NAME.mp4"; TMP="$HOME/media/.tmp_$NAME.mp4"
+OUT_DIR=${OUT_DIR:-$HOME/media}  # tema Natal: OUT_DIR=~/media-natal
+OUT="$OUT_DIR/$NAME.mp4"; TMP="$OUT_DIR/.tmp_$NAME.mp4"
 
 INFO=$(gst-discoverer-1.0 -v "$IN" 2>/dev/null)
 SW=$(echo "$INFO" | grep -m1 -E '^\s+Width:' | awk '{print $2}')

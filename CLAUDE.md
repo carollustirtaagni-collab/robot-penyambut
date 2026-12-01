@@ -19,6 +19,11 @@ cannot run ON the Jetson: Ubuntu 18.04 + glibc 2.27 is too old for them.
   Buttons → visual: ✕1 □2 △3 ○4 R1=5 R2=6 L1=7 L2=8 (sounds = UKSW Dies Natalis narrations), R3=9, L3=10.
   Player tested on the Jetson via a pty. Both ESP32s uploaded 2026-11-27; kontrol: all 10 buttons verified with the
   PS4. Full chain verified by the user 2026-11-27 (sounds audible, R3 stops sound, L3 switches video).
+- **2026-12-01 tema Natal (prepared, NOT active yet)**: event over; user wants no controller, 1 silent video loop +
+  Christmas songs. `touch ~/proyek/penyambut/natal.on` → run.sh sets MEDIA_DIR=~/media-natal LAGU_DIR=~/media-natal/lagu:
+  loops `~/media-natal/idle.mp4`, plays every song in `lagu/` in name order then wraps (folder re-read per song,
+  broken files skipped), serial ignored. `rm natal.on` = back to controller mode. Tested with placeholder songs.
+  Waiting for the user's video (`OUT_DIR=~/media-natal siapkan_video.sh <file> idle`) and songs (copy as-is to lagu/).
 - Player: `penyambut/` → Jetson `~/proyek/penyambut/`. Media in `~/media/` (115200 baud, /dev/ttyUSB0). Autostart: `~/.config/autostart/penyambut.desktop`
   → `run.sh` (restart loop, log `penyambut.log`). Self-check: `python3 penyambut.py --demo`.
   Gotchas: nvoverlaysink hangs on the 2nd clip → nv3dsink drawing into a GTK fullscreen window. Screen 1024x600.
